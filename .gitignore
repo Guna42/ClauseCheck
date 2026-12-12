@@ -66,6 +66,8 @@ htmlcov/
 # Terminal outputs
 terminals/
 *.txt
+!requirements.txt
+!**/requirements.txt
 
 # Agent transcripts
 agent-transcripts/
