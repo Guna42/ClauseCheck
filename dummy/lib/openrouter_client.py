@@ -3,24 +3,34 @@ OpenRouter API Client Module
 Handles communication with OpenRouter API for legal document summarization.
 """
 
+import os
 import requests
 import json
 
 
 class OpenRouterClient:
-    """Client for interacting with OpenRouter API."""
+    """Client for interacting with Groq or OpenRouter API."""
     
-    def __init__(self, api_key):
+    def __init__(self, api_key=None):
         """
-        Initialize OpenRouter client.
+        Initialize LLM client (prefers Groq when api_key starts with gsk_ or GROQ_API_KEY is set).
         
         Args:
-            api_key (str): OpenRouter API key
+            api_key (str, optional): API key
         """
-        self.api_key = api_key
-        self.base_url = "https://openrouter.ai/api/v1/chat/completions"
+        groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
+        if (api_key and api_key.startswith("gsk_")) or (not api_key and groq_key):
+            self.api_key = api_key or groq_key
+            self.base_url = "https://api.groq.com/openai/v1/chat/completions"
+            self.default_model = os.getenv("GROQ_MODEL_NAME", "openai/gpt-oss-120b")
+            self.is_groq = True
+        else:
+            self.api_key = api_key or os.getenv("OPENROUTER_API_KEY", "")
+            self.base_url = "https://openrouter.ai/api/v1/chat/completions"
+            self.default_model = "anthropic/claude-3.5-sonnet"
+            self.is_groq = False
         
-    def summarize_legal_document(self, document_text, model="anthropic/claude-3.5-sonnet"):
+    def summarize_legal_document(self, document_text, model=None):
         """
         Summarize a legal document using OpenRouter API.
         
@@ -95,7 +105,7 @@ Document to analyze:
         }
         
         payload = {
-            "model": model,
+            "model": model or self.default_model,
             "messages": [
                 {
                     "role": "user",

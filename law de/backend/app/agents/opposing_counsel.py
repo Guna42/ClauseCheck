@@ -1,7 +1,9 @@
 import google.generativeai as genai
 import os
-from typing import List, Dict, Optional
+from typing import List, Dict
 import logging
+
+from app.agents.llm_client import complete_chat, create_chat_client
 
 logger = logging.getLogger(__name__)
 
@@ -19,30 +21,21 @@ def _get_ollama():
 class OpposingCounselAgent:
     def __init__(self):
         self.gemini_model = None
-        self.openrouter_client: Optional["OpenAI"] = None
-        self.openrouter_model: Optional[str] = None
+        self.chat_client, self.chat_model, self.chat_provider = create_chat_client(
+            model_env_var="OPPONENT_MODEL_NAME"
+        )
+        if self.chat_client:
+            logger.info("Opposing Counsel: %s (%s) available", self.chat_provider, self.chat_model)
 
         gemini_key = os.getenv("GEMINI_API_KEY")
         if gemini_key:
             genai.configure(api_key=gemini_key)
             self.gemini_model = genai.GenerativeModel('gemini-2.5-flash')
             logger.info("Opposing Counsel: Gemini (gemini-2.5-flash) available")
-        else:
-            logger.warning("GEMINI_API_KEY not set; opposing counsel will use OpenRouter only")
+        elif not self.chat_client:
+            logger.warning("No GROQ_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY set for opposing counsel")
 
-        openai_key = os.getenv("OPENAI_API_KEY")
-        if openai_key:
-            from openai import OpenAI
-            if openai_key.startswith("sk-or-"):
-                self.openrouter_client = OpenAI(api_key=openai_key, base_url="https://openrouter.ai/api/v1")
-                self.openrouter_model = os.getenv("OPPONENT_MODEL_NAME") or "openai/gpt-4o-mini"
-                logger.info("Opposing Counsel: OpenRouter fallback (%s) available", self.openrouter_model)
-            else:
-                self.openrouter_client = OpenAI(api_key=openai_key)
-                self.openrouter_model = os.getenv("OPPONENT_MODEL_NAME") or "gpt-4o-mini"
-                logger.info("Opposing Counsel: OpenAI fallback (%s) available", self.openrouter_model)
-
-        self.use_ollama = os.getenv("USE_OLLAMA", "true").lower() == "true" and _get_ollama() is not None
+        self.use_ollama = os.getenv("USE_OLLAMA", "false").lower() == "true" and _get_ollama() is not None
         if self.use_ollama:
             logger.info("Opposing Counsel: Ollama enabled (llama3.1:8b)")
         
@@ -105,7 +98,30 @@ Your role:
             except Exception as ollama_err:
                 logger.warning("Ollama generation failed (%s); trying next backend", str(ollama_err))
 
-        # Try Gemini first (if available)
+        # Prefer Groq / OpenAI-compatible client when configured
+        if self.chat_client and self.chat_model:
+            try:
+                logger.info("Generating opposing counsel response via %s (%s)...", self.chat_provider, self.chat_model)
+                sys_prompt = self.get_system_prompt(case_details)
+                user_content = "Conversation so far:\n"
+                for msg in conversation_history[-5:]:
+                    role = "Lawyer" if msg['role'] == 'lawyer' else "You (Opposing Counsel)"
+                    user_content += f"{role}: {msg['content']}\n"
+                user_content += f"Lawyer: {lawyer_message}\n\nYou (Opposing Counsel): Reply as opposing counsel using the structured legal format. Use 'Your Honor,'; 'Under Section X [IPC/CrPC/Evidence Act/Constitution]...'; 'In [Case Name] (Year)...'; 'I submit that...'; bullets (-) for multiple submissions. Cite Indian law and precedents where relevant. No plain paragraphs—judges expect proper legal structure."
+                out = complete_chat(
+                    self.chat_client,
+                    self.chat_model,
+                    [
+                        {"role": "system", "content": sys_prompt},
+                        {"role": "user", "content": user_content},
+                    ],
+                )
+                logger.info("%s opposing counsel response generated successfully", self.chat_provider)
+                return out
+            except Exception as e:
+                logger.warning("%s error (%s); trying fallback backend", self.chat_provider, str(e))
+
+        # Fallback to Gemini (if available)
         if self.gemini_model:
             try:
                 logger.info("Generating opposing counsel response via Gemini...")
@@ -113,37 +129,9 @@ Your role:
                 logger.info("Gemini response generated successfully")
                 return response.text.strip()
             except Exception as e:
-                err_msg = str(e)
-                is_429 = "429" in err_msg or "quota" in err_msg.lower() or "ResourceExhausted" in type(e).__name__
-                if is_429:
-                    logger.warning("Gemini quota exceeded (429); falling back to OpenRouter")
-                else:
-                    logger.warning("Gemini error (%s); falling back to OpenRouter", err_msg)
-
-        # Fallback to OpenRouter / OpenAI
-        if self.openrouter_client and self.openrouter_model:
-            try:
-                logger.info("Generating opposing counsel response via OpenRouter...")
-                sys_prompt = self.get_system_prompt(case_details)
-                user_content = "Conversation so far:\n"
-                for msg in conversation_history[-5:]:
-                    role = "Lawyer" if msg['role'] == 'lawyer' else "You (Opposing Counsel)"
-                    user_content += f"{role}: {msg['content']}\n"
-                user_content += f"Lawyer: {lawyer_message}\n\nYou (Opposing Counsel): Reply as opposing counsel using the structured legal format. Use 'Your Honor,'; 'Under Section X [IPC/CrPC/Evidence Act/Constitution]...'; 'In [Case Name] (Year)...'; 'I submit that...'; bullets (-) for multiple submissions. Cite Indian law and precedents where relevant. No plain paragraphs—judges expect proper legal structure."
-                completion = self.openrouter_client.chat.completions.create(
-                    model=self.openrouter_model,
-                    messages=[
-                        {"role": "system", "content": sys_prompt},
-                        {"role": "user", "content": user_content},
-                    ],
-                )
-                out = (completion.choices[0].message.content or "").strip()
-                logger.info("OpenRouter opposing counsel response generated successfully")
-                return out
-            except Exception as e:
-                logger.error("OpenRouter fallback failed: %s", str(e))
+                logger.error("Gemini fallback failed: %s", str(e))
                 raise
 
         raise RuntimeError(
-            "No opposing counsel backend available. Set GEMINI_API_KEY and/or OPENAI_API_KEY (OpenRouter sk-or-...)."
+            "No opposing counsel backend available. Set GROQ_API_KEY (recommended), GEMINI_API_KEY, or OPENAI_API_KEY."
         )

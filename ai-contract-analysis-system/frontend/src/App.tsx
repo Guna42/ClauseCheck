@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import type { FormEvent } from 'react'
+import CapsuleNavbar from './CapsuleNavbar'
 
 interface StructuredOverview {
   contract_type?: string
@@ -150,16 +151,8 @@ const App: React.FC = () => {
 
   return (
     <div className="app-shell">
-      {/* Global navbar to switch between all tools */}
-      <div className="app-global-nav" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 1.2rem', backgroundColor: '#0b3d91', color: '#fff' }}>
-        <span style={{ fontWeight: 700 }}>Legal Tech Suite</span>
-        <nav style={{ display: 'flex', gap: '1rem', fontSize: '0.9rem' }}>
-          <a href="http://localhost:8080" style={{ color: '#fff', textDecoration: 'none' }}>Home</a>
-          <a href="http://localhost:5175" style={{ color: '#fff', textDecoration: 'none', fontWeight: 600 }}>AI Contract Analysis</a>
-          <a href="http://localhost:5173" style={{ color: '#fff', textDecoration: 'none' }}>Courtroom Simulation</a>
-          <a href="http://localhost:3000" style={{ color: '#fff', textDecoration: 'none' }}>Case File Library</a>
-        </nav>
-      </div>
+      {/* Floating capsule navbar to switch between all tools */}
+      <CapsuleNavbar active="contracts" />
       <header className="app-header">
         <div>
           <div className="app-title">AI-Assisted Contract Analysis</div>
@@ -193,7 +186,7 @@ const App: React.FC = () => {
               <button type="submit" className="button-primary" disabled={loading}>
                 {loading ? 'Analyzing…' : 'Analyze Contract'}
               </button>
-              <span className="small-muted">Uses heuristics + Gemini (if configured) to highlight key clauses and risks.</span>
+              <span className="small-muted">Uses heuristics + Groq AI (if configured) to highlight key clauses and risks.</span>
             </div>
 
             {error && (
@@ -238,7 +231,7 @@ const App: React.FC = () => {
                 {activeView === 'summary' && (
                   <>
                     {!analysis.llm_summary && (
-                      <p className="gemini-note">Overview generated using rule-based analysis. Connect Gemini API for richer insights.</p>
+                      <p className="gemini-note">Overview generated using rule-based analysis. Connect Groq or Gemini API for richer insights.</p>
                     )}
                     <section className="dashboard-section">
                       <h2 className="dashboard-h2">📄 AI-Generated Overview</h2>

@@ -3,9 +3,12 @@ from __future__ import annotations
 from io import BytesIO
 from typing import Any, Dict, Optional
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+load_dotenv()
 
 from contract_ai.analyzer import analyze_contract, analysis_result_to_dict
 from contract_ai.document_processing import load_document

@@ -1,34 +1,36 @@
 import React, { useState } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import CapsuleNavbar from './components/CapsuleNavbar';
 import SearchPage from './components/SearchPage';
 import ResultsPage from './components/ResultsPage';
 import DocumentViewer from './components/DocumentViewer';
 import UploadPage from './components/UploadPage';
 
-// Professional blue and white theme
+// Courtroom Simulation dark obsidian & violet-blue glass theme
 const theme = createTheme({
   palette: {
-    mode: 'light',
+    mode: 'dark',
     primary: {
-      main: '#1976d2', // Professional blue
-      light: '#42a5f5',
-      dark: '#1565c0',
+      main: '#8b5cf6',
+      light: '#a78bfa',
+      dark: '#7c3aed',
     },
     secondary: {
-      main: '#0288d1',
+      main: '#3b82f6',
     },
     background: {
-      default: '#f5f7fa',
-      paper: '#ffffff',
+      default: 'transparent',
+      paper: 'rgba(24, 24, 28, 0.85)',
     },
     text: {
-      primary: '#2c3e50',
-      secondary: '#546e7a',
+      primary: '#ffffff',
+      secondary: 'rgba(255, 255, 255, 0.7)',
     },
+    divider: 'rgba(139, 92, 246, 0.22)',
   },
   typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
     h3: {
       fontWeight: 700,
     },
@@ -40,7 +42,16 @@ const theme = createTheme({
     },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 12,
+  },
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          backgroundColor: 'transparent',
+        },
+      },
+    },
   },
 });
 
@@ -81,49 +92,22 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      {/* Global navbar to jump between all three tools */}
-      <header
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '0.75rem 1.5rem',
-          background: '#0d47a1',
-          color: '#fff',
-          marginBottom: '0.75rem',
-        }}
-      >
-        <span style={{ fontWeight: 700 }}>Legal Tech Suite</span>
-        <nav style={{ display: 'flex', gap: '1rem', fontSize: '0.9rem' }}>
-          <a href="http://localhost:8080" style={{ color: '#fff', textDecoration: 'none' }}>
-            Home
-          </a>
-          <a href="http://localhost:5175" style={{ color: '#fff', textDecoration: 'none' }}>
-            AI Contract Analysis
-          </a>
-          <a href="http://localhost:5173" style={{ color: '#fff', textDecoration: 'none' }}>
-            Courtroom Simulation
-          </a>
-          <a href="http://localhost:3000" style={{ color: '#fff', textDecoration: 'none', fontWeight: 600 }}>
-            Case File Library
-          </a>
-        </nav>
-      </header>
+      <CapsuleNavbar active="library" />
       {showUploadPage ? (
         <UploadPage onBack={handleBackFromUpload} />
       ) : selectedDocument ? (
-        <DocumentViewer 
+        <DocumentViewer
           caseItem={selectedDocument}
           onBack={handleBackToResults}
         />
       ) : !searchResults ? (
-        <SearchPage 
+        <SearchPage
           onSearch={handleSearch}
           onNavigateToUpload={handleNavigateToUpload}
         />
       ) : (
-        <ResultsPage 
-          results={searchResults} 
+        <ResultsPage
+          results={searchResults}
           query={searchQuery}
           onBackToSearch={handleBackToSearch}
           onViewDocument={handleViewDocument}

@@ -9,29 +9,34 @@ from .models import Clause, DocumentText, RiskAssessment
 
 
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
+GROQ_API_KEY_ENV = "GROQ_API_KEY"
+GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 # Try Pro first, fallback to Flash
 GEMINI_MODEL_NAME = "gemini-1.5-pro"  # Using Pro for better accuracy
 GEMINI_FLASH_MODEL = "gemini-1.5-flash"  # Fallback
 
 
 class GeminiError(RuntimeError):
-    """Raised when a Gemini API call fails in a non-transient way."""
+    """Raised when an LLM API call fails in a non-transient way."""
 
 
-def _build_base_prompt(document: DocumentText, clauses: List[Clause], risks: List[RiskAssessment]) -> str:
+def _build_base_prompt(
+    document: DocumentText,
+    clauses: List[Clause],
+    risks: List[RiskAssessment],
+    max_chars: int = 200000,
+) -> str:
     """Build a comprehensive prompt context combining document, clauses and risks."""
 
-    # Use MUCH more text - Gemini Pro can handle 1M+ tokens
-    # For best results, use as much of the document as possible
     full_text = document.content
-    
-    # Gemini 1.5 Pro can handle ~1M tokens, which is roughly 750K characters
-    # Use up to 200K chars for comprehensive analysis (leaves room for response)
-    if len(full_text) <= 200000:
-        preview_text = full_text  # Use full document if under 200K chars
+
+    if len(full_text) <= max_chars:
+        preview_text = full_text
     else:
-        # For very long docs, use first 150K + last 50K (important parts often at start/end)
-        preview_text = full_text[:150000] + "\n\n[... middle section omitted ...]\n\n" + full_text[-50000:]
+        head = int(max_chars * 0.75)
+        tail = max_chars - head
+        preview_text = full_text[:head] + "\n\n[... middle section omitted ...]\n\n" + full_text[-tail:]
 
     high_risks = [r for r in risks if r.level.name == "HIGH"]
     med_risks = [r for r in risks if r.level.name == "MEDIUM"]
@@ -93,6 +98,40 @@ def _build_base_prompt(document: DocumentText, clauses: List[Clause], risks: Lis
     return "\n".join(summary_lines)
 
 
+def _call_groq(prompt: str, api_key: str, temperature: float = 0.2, model_name: Optional[str] = None) -> str:
+    """Call Groq OpenAI-compatible chat completions API."""
+    model = model_name or os.getenv("GROQ_MODEL_NAME") or DEFAULT_GROQ_MODEL
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    body = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": "You are an expert legal contract analyst AI."},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": temperature,
+        "max_completion_tokens": 4096,
+    }
+    if "gpt-oss" in model:
+        body["reasoning_effort"] = "low"
+        body["include_reasoning"] = False
+    try:
+        resp = requests.post(GROQ_ENDPOINT, headers=headers, json=body, timeout=60)
+    except Exception as exc:
+        raise GeminiError(f"Error calling Groq API: {exc}") from exc
+
+    if resp.status_code != 200:
+        raise GeminiError(f"Groq API returned HTTP {resp.status_code}: {resp.text}")
+
+    data = resp.json()
+    try:
+        return (data["choices"][0]["message"].get("content") or "").strip()
+    except Exception as exc:
+        raise GeminiError(f"Unexpected Groq API response format: {data}") from exc
+
+
 def _call_gemini(prompt: str, api_key: str, temperature: float = 0.3, model_name: str = None) -> str:
     """Low-level HTTP call to Gemini generateContent API.
 
@@ -152,16 +191,22 @@ def generate_gemini_summary(
     risks: List[RiskAssessment],
     heuristic_summary: str,
 ) -> Optional[str]:
-    """Generate an enhanced contract summary using Gemini.
+    """Generate an enhanced contract summary using Groq (preferred) or Gemini.
 
     Returns None if no API key is configured or if the call fails.
     """
 
-    api_key = os.getenv(GEMINI_API_KEY_ENV)
-    if not api_key:
+    groq_key = (os.getenv(GROQ_API_KEY_ENV) or "").strip()
+    gemini_key = (os.getenv(GEMINI_API_KEY_ENV) or "").strip()
+    if not groq_key and not gemini_key:
         return None
 
-    base_prompt = _build_base_prompt(document, clauses, risks)
+    base_prompt = _build_base_prompt(
+        document,
+        clauses,
+        risks,
+        max_chars=12000 if groq_key else 200000,
+    )
 
     task_instructions = """
 === YOUR TASK: Generate WORLD-CLASS Contract Analysis ===
@@ -300,19 +345,20 @@ Heuristic summary (use as starting point but EXPAND SIGNIFICANTLY):
     prompt = base_prompt + "\n\n" + task_instructions + heuristic_summary
 
     try:
-        result = _call_gemini(prompt, api_key, temperature=0.2)  # Lower temperature for more focused analysis
-        # Ensure we got a meaningful response
+        if groq_key:
+            result = _call_groq(prompt, groq_key, temperature=0.2)
+        else:
+            result = _call_gemini(prompt, gemini_key, temperature=0.2)
         if result and len(result.strip()) > 100:
             return result
         else:
-            print(f"Warning: Gemini returned short/empty response: {result[:50] if result else 'None'}")
+            print(f"Warning: LLM returned short/empty response: {result[:50] if result else 'None'}")
             return None
     except GeminiError as e:
-        print(f"Gemini API error in summary generation: {e}")
-        # Fail soft: keep the app working even if Gemini is unavailable
+        print(f"LLM API error in summary generation: {e}")
         return None
     except Exception as e:
-        print(f"Unexpected error in Gemini summary: {e}")
+        print(f"Unexpected error in LLM summary: {e}")
         return None
 
 
@@ -321,16 +367,22 @@ def generate_gemini_risk_overview(
     clauses: List[Clause],
     risks: List[RiskAssessment],
 ) -> Optional[str]:
-    """Ask Gemini for a short narrative overview of risk themes.
+    """Ask Groq (preferred) or Gemini for a narrative overview of risk themes.
 
     Returns None if no API key is configured or if the call fails.
     """
 
-    api_key = os.getenv(GEMINI_API_KEY_ENV)
-    if not api_key:
+    groq_key = (os.getenv(GROQ_API_KEY_ENV) or "").strip()
+    gemini_key = (os.getenv(GEMINI_API_KEY_ENV) or "").strip()
+    if not groq_key and not gemini_key:
         return None
 
-    base_prompt = _build_base_prompt(document, clauses, risks)
+    base_prompt = _build_base_prompt(
+        document,
+        clauses,
+        risks,
+        max_chars=12000 if groq_key else 200000,
+    )
 
     task_instructions = """
 === YOUR TASK: Deep Risk Analysis for Hackathon Demo ===
@@ -445,16 +497,18 @@ CRITICAL INSTRUCTIONS:
     prompt = base_prompt + "\n\n" + task_instructions
 
     try:
-        result = _call_gemini(prompt, api_key, temperature=0.2)  # Lower temperature for more focused analysis
-        # Ensure we got a meaningful response
+        if groq_key:
+            result = _call_groq(prompt, groq_key, temperature=0.2)
+        else:
+            result = _call_gemini(prompt, gemini_key, temperature=0.2)
         if result and len(result.strip()) > 50:
             return result
         else:
-            print(f"Warning: Gemini returned short/empty risk overview: {result[:50] if result else 'None'}")
+            print(f"Warning: LLM returned short/empty risk overview: {result[:50] if result else 'None'}")
             return None
     except GeminiError as e:
-        print(f"Gemini API error in risk overview: {e}")
+        print(f"LLM API error in risk overview: {e}")
         return None
     except Exception as e:
-        print(f"Unexpected error in Gemini risk overview: {e}")
+        print(f"Unexpected error in LLM risk overview: {e}")
         return None

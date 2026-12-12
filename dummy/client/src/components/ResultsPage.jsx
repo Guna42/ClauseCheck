@@ -14,7 +14,6 @@ import {
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import DownloadIcon from '@mui/icons-material/Download';
 import DescriptionIcon from '@mui/icons-material/Description';
 import GavelIcon from '@mui/icons-material/Gavel';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -26,22 +25,20 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const handleDownloadPDF = (pdfUrl, title) => {
-    // Open PDF in new tab for download
-    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
-  };
-
   return (
-    <Box sx={{ minHeight: '100vh', py: 4, backgroundColor: 'background.default' }}>
+    <Box sx={{ minHeight: 'calc(100vh - 84px)', py: 3, backgroundColor: 'transparent' }}>
       <Container maxWidth="lg">
         {/* Header */}
-        <Paper 
-          elevation={3} 
-          sx={{ 
-            p: 3, 
-            mb: 4, 
-            borderRadius: 2,
-            background: 'linear-gradient(135deg, #1976d2 0%, #1565c0 100%)',
+        <Paper
+          elevation={0}
+          sx={{
+            p: 3.5,
+            mb: 4,
+            borderRadius: 3.5,
+            background: 'linear-gradient(135deg, rgba(30, 30, 34, 0.78) 0%, rgba(20, 20, 24, 0.92) 100%)',
+            backdropFilter: 'blur(40px)',
+            border: '1.5px solid rgba(139, 92, 246, 0.28)',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.55), 0 0 30px rgba(139, 92, 246, 0.14)',
             color: 'white'
           }}
         >
@@ -49,38 +46,54 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
             <Button
               startIcon={<ArrowBackIcon />}
               onClick={onBackToSearch}
-              sx={{ 
-                color: 'white',
+              sx={{
+                color: '#ddd6fe',
                 textTransform: 'none',
-                fontSize: '1rem',
+                fontSize: '0.95rem',
+                borderRadius: 2,
                 '&:hover': {
-                  backgroundColor: 'rgba(255,255,255,0.1)'
+                  backgroundColor: 'rgba(139, 92, 246, 0.16)',
+                  color: '#ffffff'
                 }
               }}
             >
               New Search
             </Button>
           </Box>
-          
+
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <GavelIcon sx={{ fontSize: 40 }} />
+            <Box
+              sx={{
+                width: 52,
+                height: 52,
+                borderRadius: 2.5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.3) 0%, rgba(59, 130, 246, 0.3) 100%)',
+                border: '1px solid rgba(139, 92, 246, 0.45)',
+              }}
+            >
+              <GavelIcon sx={{ fontSize: 30, color: '#ffffff' }} />
+            </Box>
             <Box>
-              <Typography variant="h5" sx={{ fontWeight: 600 }}>
+              <Typography variant="h5" sx={{ fontWeight: 700 }}>
                 Search Results
               </Typography>
-              <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                Query: "{query}"
+              <Typography variant="body1" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+                Query: &quot;{query}&quot;
               </Typography>
             </Box>
           </Box>
 
           <Box sx={{ mt: 2 }}>
-            <Chip 
+            <Chip
               label={`${count} ${count === 1 ? 'result' : 'results'} found`}
-              sx={{ 
-                backgroundColor: 'rgba(255,255,255,0.2)',
-                color: 'white',
-                fontWeight: 500
+              sx={{
+                backgroundColor: 'rgba(139, 92, 246, 0.2)',
+                border: '1px solid rgba(139, 92, 246, 0.4)',
+                color: '#e9d5ff',
+                fontWeight: 600
               }}
             />
           </Box>
@@ -88,18 +101,30 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
 
         {/* Results */}
         {count === 0 ? (
-          <Paper elevation={2} sx={{ p: 6, textAlign: 'center', borderRadius: 2 }}>
-            <DescriptionIcon sx={{ fontSize: 80, color: 'text.secondary', mb: 2 }} />
-            <Typography variant="h5" color="text.secondary" gutterBottom>
+          <Paper
+            elevation={0}
+            sx={{
+              p: 6,
+              textAlign: 'center',
+              borderRadius: 3.5,
+              background: 'linear-gradient(135deg, rgba(30, 30, 34, 0.75) 0%, rgba(20, 20, 24, 0.9) 100%)',
+              border: '1.5px solid rgba(139, 92, 246, 0.25)',
+            }}
+          >
+            <DescriptionIcon sx={{ fontSize: 80, color: 'rgba(255,255,255,0.45)', mb: 2 }} />
+            <Typography variant="h5" color="text.primary" gutterBottom>
               No cases found
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
               Try different keywords or a broader search term
             </Typography>
-            <Button 
-              variant="contained" 
+            <Button
+              variant="contained"
               onClick={onBackToSearch}
-              sx={{ textTransform: 'none' }}
+              sx={{
+                textTransform: 'none',
+                background: 'linear-gradient(135deg, #9333ea 0%, #3b82f6 100%)',
+              }}
             >
               Try Another Search
             </Button>
@@ -112,29 +137,30 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
                 elevation={0}
                 sx={{
                   mb: 3,
-                  borderRadius: 3,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  transition: 'all 0.3s ease',
+                  borderRadius: 3.5,
+                  background: 'linear-gradient(135deg, rgba(30, 30, 34, 0.75) 0%, rgba(20, 20, 24, 0.9) 100%)',
+                  backdropFilter: 'blur(40px)',
+                  border: '1.5px solid rgba(139, 92, 246, 0.22)',
+                  boxShadow: '0 18px 50px rgba(0, 0, 0, 0.45)',
+                  transition: 'all 0.25s ease',
                   overflow: 'hidden',
                   '&:hover': {
-                    transform: 'translateY(-6px)',
-                    boxShadow: '0 12px 40px rgba(25, 118, 210, 0.15)',
-                    borderColor: 'primary.main',
+                    transform: 'translateY(-4px)',
+                    boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(139, 92, 246, 0.2)',
+                    borderColor: 'rgba(139, 92, 246, 0.55)',
                   },
-                  animation: `fadeIn 0.5s ease-in-out ${index * 0.08}s both`,
+                  animation: `fadeIn 0.5s ease-in-out ${index * 0.06}s both`,
                 }}
               >
-                <CardContent sx={{ pb: 1 }}>
-                  {/* Case Title */}
+                <CardContent sx={{ pb: 1.5 }}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-                    <DescriptionIcon sx={{ color: 'primary.main', mt: 0.5, fontSize: 28 }} />
+                    <DescriptionIcon sx={{ color: '#a78bfa', mt: 0.5, fontSize: 28 }} />
                     <Box sx={{ flex: 1 }}>
-                      <Typography 
-                        variant="h6" 
-                        sx={{ 
+                      <Typography
+                        variant="h6"
+                        sx={{
                           mb: 1.5,
-                          color: 'text.primary',
+                          color: '#ffffff',
                           fontWeight: 600,
                           lineHeight: 1.4
                         }}
@@ -142,35 +168,40 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
                         {caseItem.title}
                       </Typography>
 
-                      {/* Metadata */}
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1 }}>
                         {caseItem.court && (
-                          <Chip 
-                            label={caseItem.court} 
-                            size="small" 
-                            color="primary"
-                            variant="outlined"
+                          <Chip
+                            label={caseItem.court}
+                            size="small"
+                            sx={{
+                              backgroundColor: 'rgba(139, 92, 246, 0.16)',
+                              border: '1px solid rgba(139, 92, 246, 0.4)',
+                              color: '#e9d5ff'
+                            }}
                           />
                         )}
                         {caseItem.date && (
-                          <Chip 
-                            label={caseItem.date} 
+                          <Chip
+                            label={caseItem.date}
                             size="small"
                             variant="outlined"
+                            sx={{ borderColor: 'rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.78)' }}
                           />
                         )}
                         {caseItem.cite && (
-                          <Chip 
-                            label={caseItem.cite} 
+                          <Chip
+                            label={caseItem.cite}
                             size="small"
                             variant="outlined"
+                            sx={{ borderColor: 'rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.78)' }}
                           />
                         )}
                         {caseItem.author && (
-                          <Chip 
-                            label={`Judge: ${caseItem.author}`} 
+                          <Chip
+                            label={`Judge: ${caseItem.author}`}
                             size="small"
                             variant="outlined"
+                            sx={{ borderColor: 'rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.78)' }}
                           />
                         )}
                       </Box>
@@ -178,10 +209,9 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
                   </Box>
                 </CardContent>
 
-                <Divider />
+                <Divider sx={{ borderColor: 'rgba(139, 92, 246, 0.18)' }} />
 
-                <CardActions sx={{ p: 2, gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                  {/* Read Judgment in App */}
+                <CardActions sx={{ p: 2.25, gap: 1.5, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                   <Button
                     variant="contained"
                     size="large"
@@ -189,22 +219,23 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
                     onClick={() => onViewDocument(caseItem)}
                     sx={{
                       textTransform: 'none',
-                      px: 4,
-                      py: 1.2,
+                      px: 3.5,
+                      py: 1.1,
                       fontWeight: 600,
-                      background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
-                      boxShadow: '0 3px 12px rgba(102, 126, 234, 0.3)',
-                      transition: 'all 0.3s',
+                      borderRadius: 2.5,
+                      background: 'linear-gradient(135deg, #9333ea 0%, #3b82f6 100%)',
+                      boxShadow: '0 6px 20px rgba(139, 92, 246, 0.35)',
+                      transition: 'all 0.25s',
                       '&:hover': {
-                        transform: 'translateY(-2px)',
-                        boxShadow: '0 5px 20px rgba(102, 126, 234, 0.4)',
+                        transform: 'translateY(-1px)',
+                        background: 'linear-gradient(135deg, #7e22ce 0%, #2563eb 100%)',
+                        boxShadow: '0 8px 24px rgba(139, 92, 246, 0.45)',
                       }
                     }}
                   >
-                    📖 Read Judgment
+                    Read Judgment
                   </Button>
 
-                  {/* Open in Indian Kanoon */}
                   <Button
                     variant="outlined"
                     size="large"
@@ -213,13 +244,15 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
                     sx={{
                       textTransform: 'none',
                       px: 3,
-                      py: 1.2,
-                      borderWidth: 2,
+                      py: 1.1,
+                      borderRadius: 2.5,
+                      borderColor: 'rgba(139, 92, 246, 0.45)',
+                      color: '#e9d5ff',
                       fontWeight: 600,
-                      transition: 'all 0.3s',
                       '&:hover': {
-                        borderWidth: 2,
-                        transform: 'translateY(-2px)',
+                        borderColor: '#a855f7',
+                        backgroundColor: 'rgba(139, 92, 246, 0.16)',
+                        color: '#ffffff',
                       }
                     }}
                   >
@@ -229,10 +262,18 @@ const ResultsPage = ({ results, query, onBackToSearch, onViewDocument }) => {
               </Card>
             ))}
 
-            {/* Info Note */}
-            <Alert severity="info" sx={{ mt: 4, borderRadius: 2 }}>
+            <Alert
+              severity="info"
+              sx={{
+                mt: 4,
+                borderRadius: 2.5,
+                backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                border: '1px solid rgba(59, 130, 246, 0.3)',
+                color: '#dbeafe',
+              }}
+            >
               <Typography variant="body2">
-                <strong>Note:</strong> PDF downloads are only available for cases where court copies exist. 
+                <strong>Note:</strong> PDF downloads are only available for cases where court copies exist.
                 If the Download button is not visible, the court copy may not be available for that judgment.
               </Typography>
             </Alert>

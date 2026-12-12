@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
+import CapsuleNavbar from './components/CapsuleNavbar';
 import CaseForm from './components/CaseForm';
 import CaseReview from './components/CaseReview';
 import SimulationRoom from './components/SimulationRoom';
@@ -50,24 +51,8 @@ function App() {
 
   return (
     <ThemeProvider>
-      {/* Global navbar to move between all projects */}
-      <header className="w-full flex items-center justify-between px-4 py-2 bg-slate-900 text-slate-50 shadow">
-        <span className="font-semibold tracking-wide">Legal Tech Suite</span>
-        <nav className="flex gap-4 text-sm">
-          <a href="http://localhost:8080" className="hover:underline">
-            Home
-          </a>
-          <a href="http://localhost:5175" className="hover:underline">
-            AI Contract Analysis
-          </a>
-          <a href="http://localhost:5173" className="hover:underline font-semibold">
-            Courtroom Simulation
-          </a>
-          <a href="http://localhost:3000" className="hover:underline">
-            Case File Library
-          </a>
-        </nav>
-      </header>
+      {/* Floating capsule navbar to move between all projects */}
+      <CapsuleNavbar active="courtroom" />
       {state === 'form' && (
         <CaseForm 
           onCaseCreated={handleCaseCreated} 

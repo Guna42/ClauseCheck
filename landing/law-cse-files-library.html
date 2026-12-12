@@ -3,91 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Law CSE Files Library</title>
+  <title>Case File Library</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      background: #020617;
-      color: #e5e7eb;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-
-    .global-navbar {
-      width: 100%;
-      background: #0f172a;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-      padding: 0.75rem 1.5rem;
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(ellipse at center, #1a1a1a 0%, #0a0a0a 100%);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(50, 50, 50, 0.3) 0%, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(45, 45, 45, 0.3) 0%, transparent 50%),
+        linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #000000 100%);
     }
-
-    .navbar-brand {
-      font-weight: 700;
-      font-size: 1rem;
-      color: #e5e7eb;
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 30px);
+      pointer-events: none;
     }
-
-    .navbar-links {
-      display: flex;
-      gap: 1rem;
-      font-size: 0.9rem;
+    .capsule-nav-wrap { width: 100%; display: flex; justify-content: flex-end; padding: 1.25rem 2rem 0.5rem; position: sticky; top: 0; z-index: 1000; }
+    .capsule-nav {
+      display: inline-flex; align-items: center; gap: 1.35rem; padding: 0.7rem 1.15rem; border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(28, 28, 34, 0.88) 0%, rgba(16, 16, 20, 0.94) 100%);
+      backdrop-filter: blur(28px); border: 1.5px solid rgba(139, 92, 246, 0.3);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.68), 0 0 28px rgba(139, 92, 246, 0.16);
     }
-
-    .navbar-links a {
-      color: #e5e7eb;
-      text-decoration: none;
-      padding: 0.4rem 0.8rem;
-      border-radius: 0.5rem;
-      transition: background 0.2s ease;
+    .capsule-item {
+      width: 58px; height: 58px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+      color: rgba(203, 213, 225, 0.78); background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(148, 163, 184, 0.24);
+      text-decoration: none; transition: all 0.22s ease;
     }
-
-    .navbar-links a:hover {
-      background: rgba(168, 85, 247, 0.2);
+    .capsule-item:hover { color: #fff; background: rgba(139, 92, 246, 0.2); border-color: rgba(139, 92, 246, 0.6); }
+    .capsule-item.active {
+      color: #fff; background: linear-gradient(135deg, rgba(17, 24, 39, 0.98) 0%, rgba(30, 27, 75, 0.98) 100%);
+      border-color: rgba(139, 92, 246, 0.45); box-shadow: 0 0 0 3.5px #141418, 0 0 0 6px #8b5cf6, 0 0 24px rgba(139, 92, 246, 0.5);
     }
-
-    .navbar-links a.active {
-      background: rgba(168, 85, 247, 0.3);
-      font-weight: 600;
-    }
-
-    .wrapper {
-      text-align: center;
-    }
-
-    h1 {
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-    }
-
-    p {
-      font-size: 0.9rem;
-      color: #9ca3af;
-    }
+    .capsule-item svg { width: 26px; height: 26px; }
+    .wrapper { position: relative; z-index: 1; text-align: center; margin-top: 4rem; padding: 2rem; }
   </style>
 </head>
 <body>
-  <!-- Global Navbar -->
-  <nav class="global-navbar">
-    <span class="navbar-brand">Legal Tech Suite</span>
-    <div class="navbar-links">
-      <a href="http://localhost:8080">Home</a>
-      <a href="http://localhost:5175">AI Contract Analysis</a>
-      <a href="http://localhost:5173">Courtroom Simulation</a>
-      <a href="http://localhost:3000" class="active">Case File Library</a>
-    </div>
-  </nav>
-
+  <div class="capsule-nav-wrap">
+    <nav class="capsule-nav">
+      <a href="http://localhost:8080" class="capsule-item" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></a>
+      <a href="http://localhost:5175" class="capsule-item" title="AI Contract Analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg></a>
+      <a href="http://localhost:5173" class="capsule-item" title="Courtroom Simulation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2 6h4l-2-6z"/><path d="M19 7l-2 6h4l-2-6z"/><path d="M8 21h8"/></svg></a>
+      <a href="http://localhost:3000" class="capsule-item active" title="Case File Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H11v18H4.5A2.5 2.5 0 0 0 2 22z"/><path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H13v18h6.5A2.5 2.5 0 0 1 22 22z"/></svg></a>
+    </nav>
+  </div>
   <div class="wrapper">
-    <h1>Law CSE Files Library</h1>
-    <p>This page is intentionally left minimal. Replace this content with your real library UI when ready.</p>
+    <h1>Case File Library</h1>
+    <p style="color: rgba(255,255,255,0.65);">Search cases at <a href="http://localhost:3000" style="color: #c4b5fd;">http://localhost:3000</a></p>
   </div>
 </body>
 </html>

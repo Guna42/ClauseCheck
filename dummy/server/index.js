@@ -193,10 +193,23 @@ app.post('/api/summarize-upload', upload.single('pdf'), async (req, res) => {
 
 // Helper function to call Python summarizer with document text
 
+function resolvePythonExecutable() {
+  const venvWin = path.join(__dirname, '../../.venv/Scripts/python.exe');
+  if (fs.existsSync(venvWin)) {
+    return venvWin;
+  }
+  const venvPosix = path.join(__dirname, '../../.venv/bin/python');
+  if (fs.existsSync(venvPosix)) {
+    return venvPosix;
+  }
+  return 'python';
+}
+
 function callLLMLegalSummarizer({ text, pdfPath }) {
   return new Promise((resolve, reject) => {
     const pythonScript = path.join(__dirname, '../lib/llm_legal_summarizer.py');
     const libDir = path.join(__dirname, '../lib');
+    const pythonCmd = resolvePythonExecutable();
     let args = [pythonScript];
     let useStdin = false;
     if (pdfPath) {
@@ -204,18 +217,23 @@ function callLLMLegalSummarizer({ text, pdfPath }) {
     } else {
       useStdin = true;
     }
-    const python = spawn('python', args, {
+    const python = spawn(pythonCmd, args, {
       cwd: libDir,
-      env: { ...process.env, PYTHONPATH: libDir }
+      env: {
+        ...process.env,
+        PYTHONPATH: libDir,
+        PYTHONIOENCODING: 'utf-8',
+        PYTHONUTF8: '1'
+      }
     });
     let output = '';
     let errorOutput = '';
     python.stdout.on('data', (data) => {
-      output += data.toString();
+      output += data.toString('utf8');
     });
     python.stderr.on('data', (data) => {
-      errorOutput += data.toString();
-      console.log('Python stderr:', data.toString());
+      errorOutput += data.toString('utf8');
+      console.log('Python stderr:', data.toString('utf8'));
     });
     python.on('close', (code) => {
       if (code !== 0) {
@@ -228,7 +246,10 @@ function callLLMLegalSummarizer({ text, pdfPath }) {
       reject(new Error(`Failed to start Python: ${err.message}`));
     });
     if (useStdin && text) {
-      python.stdin.write(text);
+      python.stdin.on('error', (err) => {
+        console.warn('Python stdin write warning:', err.message);
+      });
+      python.stdin.write(text, 'utf8');
       python.stdin.end();
     }
   });

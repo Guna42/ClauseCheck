@@ -7,12 +7,10 @@ import {
   Button,
   CircularProgress,
   Alert,
-  IconButton,
   Divider,
   Chip,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import SummarizeIcon from '@mui/icons-material/Summarize';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import GavelIcon from '@mui/icons-material/Gavel';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -33,7 +31,7 @@ const DocumentViewer = ({ caseItem, onBack }) => {
     try {
       setLoading(true);
       setError('');
-      
+
       const response = await axios.get(`/api/doc/${caseItem.docId}`);
       setDocumentData(response.data);
     } catch (err) {
@@ -52,23 +50,19 @@ const DocumentViewer = ({ caseItem, onBack }) => {
     try {
       setSummarizing(true);
       setSummary('');
-      
-      // Extract text from document data
+
       const documentText = documentData?.doc?.doc || documentData?.doc?.content || documentData?.doc || documentData?.content || documentData?.text || '';
-      
+
       if (!documentText) {
         setError('No document text available to summarize');
         return;
       }
 
-      // Split text into chunks if it's too large (max 1MB per chunk)
-      const maxChunkSize = 1024 * 1024; // 1MB
+      const maxChunkSize = 1024 * 1024;
       let textToSend = documentText;
-      
+
       if (documentText.length > maxChunkSize) {
-        // Take first 1MB of text for summarization
         textToSend = documentText.slice(0, maxChunkSize);
-        console.log('Document text truncated for summarization due to size constraints');
       }
 
       const response = await axios.post('/api/summarize', {
@@ -92,16 +86,16 @@ const DocumentViewer = ({ caseItem, onBack }) => {
     return (
       <Box
         sx={{
-          minHeight: '100vh',
+          minHeight: 'calc(100vh - 84px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: 'background.default',
+          backgroundColor: 'transparent',
         }}
       >
         <Box sx={{ textAlign: 'center' }}>
-          <CircularProgress size={60} />
-          <Typography variant="h6" sx={{ mt: 3, color: 'text.secondary' }}>
+          <CircularProgress size={60} sx={{ color: '#8b5cf6' }} />
+          <Typography variant="h6" sx={{ mt: 3, color: 'rgba(255, 255, 255, 0.7)' }}>
             Loading document...
           </Typography>
         </Box>
@@ -111,19 +105,23 @@ const DocumentViewer = ({ caseItem, onBack }) => {
 
   if (error) {
     return (
-      <Box sx={{ minHeight: '100vh', py: 4, backgroundColor: 'background.default' }}>
+      <Box sx={{ minHeight: 'calc(100vh - 84px)', py: 4, backgroundColor: 'transparent' }}>
         <Container maxWidth="lg">
           <Button
             startIcon={<ArrowBackIcon />}
             onClick={onBack}
-            sx={{ mb: 3 }}
+            sx={{ mb: 3, color: '#ddd6fe' }}
           >
             Back to Results
           </Button>
           <Alert severity="error" sx={{ mb: 3 }}>
             {error}
           </Alert>
-          <Button variant="contained" onClick={fetchDocument}>
+          <Button
+            variant="contained"
+            onClick={fetchDocument}
+            sx={{ background: 'linear-gradient(135deg, #9333ea 0%, #3b82f6 100%)' }}
+          >
             Retry
           </Button>
         </Container>
@@ -132,35 +130,40 @@ const DocumentViewer = ({ caseItem, onBack }) => {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', py: 4, backgroundColor: 'background.default' }}>
+    <Box sx={{ minHeight: 'calc(100vh - 84px)', py: 3, backgroundColor: 'transparent' }}>
       <Container maxWidth="lg">
         {/* Header with Actions */}
-        <Paper 
-          elevation={3} 
-          sx={{ 
-            p: 3, 
-            mb: 3, 
-            borderRadius: 2,
-            background: 'linear-gradient(135deg, #1976d2 0%, #1565c0 100%)',
+        <Paper
+          elevation={0}
+          sx={{
+            p: 3.5,
+            mb: 3,
+            borderRadius: 3.5,
+            background: 'linear-gradient(135deg, rgba(30, 30, 34, 0.78) 0%, rgba(20, 20, 24, 0.92) 100%)',
+            backdropFilter: 'blur(40px)',
+            border: '1.5px solid rgba(139, 92, 246, 0.28)',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.55), 0 0 30px rgba(139, 92, 246, 0.14)',
             color: 'white'
           }}
         >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2.5, flexWrap: 'wrap', gap: 2 }}>
             <Button
               startIcon={<ArrowBackIcon />}
               onClick={onBack}
-              sx={{ 
-                color: 'white',
+              sx={{
+                color: '#ddd6fe',
                 textTransform: 'none',
+                borderRadius: 2,
                 '&:hover': {
-                  backgroundColor: 'rgba(255,255,255,0.1)'
+                  backgroundColor: 'rgba(139, 92, 246, 0.16)',
+                  color: '#ffffff'
                 }
               }}
             >
               Back to Results
             </Button>
 
-            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
               <Button
                 variant="contained"
                 size="large"
@@ -168,24 +171,25 @@ const DocumentViewer = ({ caseItem, onBack }) => {
                 onClick={handleSummarize}
                 disabled={summarizing}
                 sx={{
-                  background: 'linear-gradient(45deg, #FE6B8B 30%, #FF8E53 90%)',
+                  background: 'linear-gradient(135deg, #9333ea 0%, #3b82f6 100%)',
                   color: 'white',
                   textTransform: 'none',
-                  px: 4,
-                  py: 1.5,
+                  px: 3.5,
+                  py: 1.25,
+                  borderRadius: 2.5,
                   fontWeight: 600,
-                  boxShadow: '0 3px 5px 2px rgba(255, 105, 135, .3)',
+                  boxShadow: '0 6px 24px rgba(139, 92, 246, 0.4)',
                   '&:hover': {
-                    background: 'linear-gradient(45deg, #FE6B8B 40%, #FF8E53 100%)',
-                    boxShadow: '0 6px 10px 4px rgba(255, 105, 135, .3)',
+                    background: 'linear-gradient(135deg, #7e22ce 0%, #2563eb 100%)',
+                    boxShadow: '0 8px 28px rgba(139, 92, 246, 0.55)',
                   },
                   '&:disabled': {
-                    background: 'rgba(255, 255, 255, 0.3)',
-                    color: 'rgba(255, 255, 255, 0.7)'
+                    background: 'rgba(139, 92, 246, 0.25)',
+                    color: 'rgba(255, 255, 255, 0.65)'
                   }
                 }}
               >
-                {summarizing ? 'Analyzing with AI...' : '✨ Summarize with AI'}
+                {summarizing ? 'Analyzing with AI...' : 'Summarize with AI'}
               </Button>
               <Button
                 variant="outlined"
@@ -193,17 +197,17 @@ const DocumentViewer = ({ caseItem, onBack }) => {
                 startIcon={<OpenInNewIcon />}
                 onClick={handleViewOriginal}
                 sx={{
-                  borderColor: 'white',
-                  borderWidth: 2,
-                  color: 'white',
+                  borderColor: 'rgba(139, 92, 246, 0.45)',
+                  color: '#e9d5ff',
                   textTransform: 'none',
                   px: 3,
-                  py: 1.5,
+                  py: 1.25,
+                  borderRadius: 2.5,
                   fontWeight: 600,
                   '&:hover': {
-                    borderColor: 'white',
-                    borderWidth: 2,
-                    backgroundColor: 'rgba(255,255,255,0.15)'
+                    borderColor: '#a855f7',
+                    backgroundColor: 'rgba(139, 92, 246, 0.16)',
+                    color: '#ffffff',
                   }
                 }}
               >
@@ -213,31 +217,45 @@ const DocumentViewer = ({ caseItem, onBack }) => {
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <GavelIcon sx={{ fontSize: 40 }} />
+            <Box
+              sx={{
+                width: 52,
+                height: 52,
+                borderRadius: 2.5,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.3) 0%, rgba(59, 130, 246, 0.3) 100%)',
+                border: '1px solid rgba(139, 92, 246, 0.45)',
+                flexShrink: 0
+              }}
+            >
+              <GavelIcon sx={{ fontSize: 30 }} />
+            </Box>
             <Box sx={{ flex: 1 }}>
-              <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+              <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
                 {caseItem.title}
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {caseItem.court && (
-                  <Chip 
-                    label={caseItem.court} 
+                  <Chip
+                    label={caseItem.court}
                     size="small"
-                    sx={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white' }}
+                    sx={{ backgroundColor: 'rgba(139, 92, 246, 0.2)', border: '1px solid rgba(139, 92, 246, 0.4)', color: '#e9d5ff' }}
                   />
                 )}
                 {caseItem.date && (
-                  <Chip 
-                    label={caseItem.date} 
+                  <Chip
+                    label={caseItem.date}
                     size="small"
-                    sx={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white' }}
+                    sx={{ backgroundColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.85)' }}
                   />
                 )}
                 {caseItem.cite && (
-                  <Chip 
-                    label={caseItem.cite} 
+                  <Chip
+                    label={caseItem.cite}
                     size="small"
-                    sx={{ backgroundColor: 'rgba(255,255,255,0.2)', color: 'white' }}
+                    sx={{ backgroundColor: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.85)' }}
                   />
                 )}
               </Box>
@@ -246,17 +264,19 @@ const DocumentViewer = ({ caseItem, onBack }) => {
         </Paper>
 
         {/* Document Content */}
-        <Paper 
-          elevation={2} 
-          sx={{ 
-            p: 4, 
-            borderRadius: 2,
-            backgroundColor: 'white'
+        <Paper
+          elevation={0}
+          sx={{
+            p: 4,
+            borderRadius: 3.5,
+            background: 'linear-gradient(135deg, rgba(30, 30, 34, 0.75) 0%, rgba(20, 20, 24, 0.9) 100%)',
+            backdropFilter: 'blur(40px)',
+            border: '1.5px solid rgba(139, 92, 246, 0.22)',
+            boxShadow: '0 25px 70px -15px rgba(0, 0, 0, 0.55)',
           }}
         >
-          {/* Document metadata */}
           {(documentData?.doc || documentData) && (
-            <Box sx={{ mb: 4 }}>
+            <Box sx={{ mb: 3 }}>
               {(documentData?.doc?.author || documentData?.author) && (
                 <Typography variant="body1" color="text.secondary" gutterBottom>
                   <strong>Judge:</strong> {documentData?.doc?.author || documentData?.author}
@@ -270,67 +290,46 @@ const DocumentViewer = ({ caseItem, onBack }) => {
             </Box>
           )}
 
-          <Divider sx={{ mb: 4 }} />
+          <Divider sx={{ mb: 4, borderColor: 'rgba(139, 92, 246, 0.2)' }} />
 
           {/* Summary Section */}
           {summary && (
             <>
-              <Box
-                className="fade-in"
-                sx={{
-                  animation: 'fadeIn 0.8s ease-in-out',
-                  mb: 4
-                }}
-              >
-                <Paper 
-                  elevation={4}
-                  sx={{ 
-                    p: 4, 
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              <Box className="fade-in" sx={{ mb: 4 }}>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 3.5,
+                    background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.22) 0%, rgba(59, 130, 246, 0.18) 100%)',
+                    border: '1.5px solid rgba(139, 92, 246, 0.45)',
                     color: 'white',
                     borderRadius: 3,
-                    position: 'relative',
-                    overflow: 'hidden',
-                    '&::before': {
-                      content: '""',
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: '4px',
-                      background: 'linear-gradient(90deg, #FE6B8B, #FF8E53, #FE6B8B)',
-                      backgroundSize: '200% 100%',
-                      animation: 'shimmer 3s infinite'
-                    },
-                    '@keyframes shimmer': {
-                      '0%': { backgroundPosition: '200% 0' },
-                      '100%': { backgroundPosition: '-200% 0' }
-                    }
+                    boxShadow: '0 12px 35px rgba(139, 92, 246, 0.2)',
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                    <AutoAwesomeIcon sx={{ fontSize: 32, mr: 2 }} />
+                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 2.5 }}>
+                    <AutoAwesomeIcon sx={{ fontSize: 28, mr: 1.5, color: '#c4b5fd' }} />
                     <Typography variant="h5" sx={{ fontWeight: 700 }}>
                       AI-Generated Summary
                     </Typography>
                   </Box>
                   <Box
                     sx={{
-                      backgroundColor: 'rgba(255,255,255,0.95)',
-                      borderRadius: 2,
+                      backgroundColor: 'rgba(17, 24, 39, 0.85)',
+                      border: '1px solid rgba(139, 92, 246, 0.28)',
+                      borderRadius: 2.5,
                       p: 3,
                       maxHeight: '500px',
                       overflow: 'auto',
-                      boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.1)'
                     }}
                   >
-                    <Typography 
+                    <Typography
                       variant="body1"
-                      sx={{ 
+                      sx={{
                         whiteSpace: 'pre-wrap',
-                        lineHeight: 1.9,
-                        color: 'text.primary',
-                        fontSize: '1.05rem'
+                        lineHeight: 1.85,
+                        color: 'rgba(255, 255, 255, 0.92)',
+                        fontSize: '1rem'
                       }}
                     >
                       {summary}
@@ -338,40 +337,46 @@ const DocumentViewer = ({ caseItem, onBack }) => {
                   </Box>
                 </Paper>
               </Box>
-              <Divider sx={{ my: 4 }} />
+              <Divider sx={{ my: 4, borderColor: 'rgba(139, 92, 246, 0.2)' }} />
             </>
           )}
 
           {summarizing && (
             <Box sx={{ textAlign: 'center', my: 4 }}>
-              <CircularProgress />
-              <Typography variant="body1" sx={{ mt: 2, color: 'text.secondary' }}>
+              <CircularProgress sx={{ color: '#8b5cf6' }} />
+              <Typography variant="body1" sx={{ mt: 2, color: 'rgba(255, 255, 255, 0.7)' }}>
                 Generating AI summary... This may take a moment.
               </Typography>
             </Box>
           )}
 
           {/* Judgment Text */}
-          <Box 
-            sx={{ 
-              '& p': { mb: 2, lineHeight: 1.8, textAlign: 'justify' },
-              '& h1, & h2, & h3': { mt: 3, mb: 2, color: 'primary.main' },
-              '& blockquote': { 
-                borderLeft: '4px solid #1976d2', 
-                pl: 2, 
-                ml: 2, 
+          <Box
+            sx={{
+              color: 'rgba(255, 255, 255, 0.88)',
+              '& a': { color: '#c4b5fd' },
+              '& p': { mb: 2, lineHeight: 1.85, textAlign: 'justify' },
+              '& h1, & h2, & h3': { mt: 3, mb: 2, color: '#e9d5ff' },
+              '& blockquote': {
+                borderLeft: '4px solid #8b5cf6',
+                pl: 2,
+                ml: 2,
+                py: 0.5,
+                backgroundColor: 'rgba(139, 92, 246, 0.08)',
                 fontStyle: 'italic',
-                color: 'text.secondary'
+                color: 'rgba(255, 255, 255, 0.78)'
               },
               '& pre': {
-                backgroundColor: '#f5f5f5',
+                backgroundColor: 'rgba(17, 24, 39, 0.75)',
+                border: '1px solid rgba(139, 92, 246, 0.22)',
+                color: 'rgba(255, 255, 255, 0.88)',
                 p: 2,
-                borderRadius: 1,
+                borderRadius: 1.5,
                 overflow: 'auto'
               }
             }}
-            dangerouslySetInnerHTML={{ 
-              __html: documentData?.doc?.doc || documentData?.doc?.content || documentData?.doc || documentData?.content || documentData?.text || '<p>No content available</p>' 
+            dangerouslySetInnerHTML={{
+              __html: documentData?.doc?.doc || documentData?.doc?.content || documentData?.doc || documentData?.content || documentData?.text || '<p>No content available</p>'
             }}
           />
         </Paper>

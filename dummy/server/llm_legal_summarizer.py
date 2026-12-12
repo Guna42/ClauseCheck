@@ -121,17 +121,26 @@ Document:
     return prompt
 
 # ============================================================
-# OPENROUTER API CALL
+# GROQ / OPENROUTER API CALL
 # ============================================================
 
-def call_openrouter_api(prompt, api_key, model="mistralai/mistral-7b-instruct"):
-    url = "https://openrouter.ai/api/v1/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost",
-        "X-Title": "Legal Document Summarizer"
-    }
+def call_llm_api(prompt, groq_key=None, openrouter_key=None):
+    if groq_key:
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {groq_key}",
+            "Content-Type": "application/json",
+        }
+        model = os.getenv("GROQ_MODEL_NAME", "openai/gpt-oss-120b")
+    else:
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {openrouter_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost",
+            "X-Title": "Legal Document Summarizer",
+        }
+        model = "mistralai/mistral-7b-instruct"
 
     payload = {
         "model": model,
@@ -142,9 +151,10 @@ def call_openrouter_api(prompt, api_key, model="mistralai/mistral-7b-instruct"):
         "temperature": 0.2
     }
 
-    response = requests.post(url, headers=headers, data=json.dumps(payload))
+    response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=60)
 
     if response.status_code != 200:
+        print(f"LLM API error ({response.status_code}): {response.text}", file=sys.stderr)
         return "Summary could not be generated due to API limits."
 
     data = response.json()
@@ -158,9 +168,10 @@ def call_openrouter_api(prompt, api_key, model="mistralai/mistral-7b-instruct"):
 def main():
     load_dotenv()
 
-    api_key = os.getenv("OPENROUTER_API_KEY")
-    if not api_key:
-        print("Error: OPENROUTER_API_KEY not found in environment.", file=sys.stderr)
+    groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    openrouter_key = (os.getenv("OPENROUTER_API_KEY") or "").strip()
+    if not groq_key and not openrouter_key:
+        print("Error: GROQ_API_KEY or OPENROUTER_API_KEY not found in environment.", file=sys.stderr)
         sys.exit(1)
 
     nlp = spacy.load("en_core_web_sm")
@@ -172,7 +183,7 @@ def main():
         text = sys.stdin.read()
 
     # Safety trimming BEFORE NLP + API
-    text = trim_text(text, max_chars=4000)
+    text = trim_text(text, max_chars=6000)
 
     # Entity extraction
     entities = extract_entities(text, nlp)
@@ -181,7 +192,7 @@ def main():
     prompt = build_prompt(text, entities)
 
     # LLM call
-    summary = call_openrouter_api(prompt, api_key)
+    summary = call_llm_api(prompt, groq_key=groq_key, openrouter_key=openrouter_key)
 
     # Output
     print(summary)

@@ -1046,3 +1046,103 @@
 ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.8), rgba(59, 130, 246, 0.8));
 }
+
+/* Floating Capsule Navbar (Top-Right, Spacious Proportions) */
+.capsule-nav-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  padding: 1.25rem 2rem 0.25rem;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.capsule-nav {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.35rem;
+  padding: 0.7rem 1.15rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(28, 28, 34, 0.88) 0%, rgba(16, 16, 20, 0.94) 100%);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1.5px solid rgba(139, 92, 246, 0.3);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.68),
+    0 0 28px rgba(139, 92, 246, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.capsule-item {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: rgba(203, 213, 225, 0.78);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(148, 163, 184, 0.24);
+  transition: all 0.22s ease;
+}
+
+.capsule-item:hover {
+  color: #ffffff;
+  background: rgba(139, 92, 246, 0.2);
+  border-color: rgba(139, 92, 246, 0.6);
+  transform: translateY(-2px);
+}
+
+.capsule-item.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(17, 24, 39, 0.98) 0%, rgba(30, 27, 75, 0.98) 100%);
+  border-color: rgba(139, 92, 246, 0.45);
+  box-shadow:
+    0 0 0 3.5px #141418,
+    0 0 0 6px #8b5cf6,
+    0 0 24px rgba(139, 92, 246, 0.5);
+}
+
+.capsule-item svg {
+  width: 26px;
+  height: 26px;
+}
+
+.capsule-tooltip {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  white-space: nowrap;
+  padding: 0.38rem 0.75rem;
+  border-radius: 0.55rem;
+  background: rgba(17, 17, 22, 0.95);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  color: #f8fafc;
+  font-size: 0.76rem;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.18s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+.capsule-item:hover .capsule-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.capsule-item:last-child .capsule-tooltip {
+  left: auto;
+  right: 0;
+  transform: translateY(-4px);
+}
+
+.capsule-item:last-child:hover .capsule-tooltip {
+  transform: translateY(0);
+}

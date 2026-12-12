@@ -2,7 +2,7 @@ import os
 from typing import List, Dict
 import logging
 
-from openai import OpenAI
+from app.agents.llm_client import complete_chat, create_chat_client
 
 logger = logging.getLogger(__name__)
 
@@ -20,25 +20,15 @@ def _get_ollama():
 
 class ObserverAgent:
     def __init__(self):
-        """Mentor/observer agent powered by OpenAI (or OpenRouter via OpenAI client).
-
-        Uses:
-        - OPENAI_API_KEY from environment
-        - Optional MENTOR_MODEL_NAME to override default model
-        """
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY not found in environment variables")
-
-        # Support both direct OpenAI and OpenRouter keys (sk-or-...)
-        if api_key.startswith("sk-or-"):
-            self.client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
-            self.model = os.getenv("MENTOR_MODEL_NAME") or "openai/gpt-4o-mini"
-            logger.info("Observer Agent initialized with OpenRouter (%s)", self.model)
-        else:
-            self.client = OpenAI(api_key=api_key)
-            self.model = os.getenv("MENTOR_MODEL_NAME") or "gpt-4o-mini"
-            logger.info("Observer Agent initialized with OpenAI (%s)", self.model)
+        """Mentor/observer agent powered by Groq, OpenAI, or OpenRouter."""
+        self.client, self.model, self.provider = create_chat_client(
+            model_env_var="MENTOR_MODEL_NAME"
+        )
+        if not self.client or not self.model:
+            raise ValueError(
+                "No LLM API key found. Set GROQ_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY."
+            )
+        logger.info("Observer Agent initialized with %s (%s)", self.provider, self.model)
         self.use_ollama = os.getenv("USE_OLLAMA", "false").lower() == "true" and _get_ollama() is not None
         logger.info("Observer Agent USE_OLLAMA=%s", self.use_ollama)
 
@@ -115,18 +105,19 @@ You are a supportive mentor, not a judge.
                     return result.strip()
             except Exception as ollama_err:
                 logger.warning("Ollama generation failed (%s); falling back to OpenAI", str(ollama_err))
-        # Fallback to OpenAI
+        # Fallback to Groq / OpenAI
         try:
-            logger.info(f"Generating help response for type: {help_type} using OpenAI")
-            completion = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
+            logger.info("Generating help response for type: %s using %s", help_type, self.provider)
+            out = complete_chat(
+                self.client,
+                self.model,
+                [
                     {"role": "system", "content": self.get_system_prompt(case_details)},
                     {"role": "user", "content": user_content},
                 ],
             )
             logger.info("Help response generated successfully")
-            return (completion.choices[0].message.content or "").strip()
+            return out
         except Exception as e:
             logger.error(f"Error providing help: {str(e)}")
             # Graceful fallback when OpenAI also fails

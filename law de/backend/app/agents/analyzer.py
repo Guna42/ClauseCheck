@@ -3,33 +3,26 @@ import os
 from typing import List, Dict, Tuple, Optional
 import logging
 
+from app.agents.llm_client import complete_chat, create_chat_client
+
 logger = logging.getLogger(__name__)
 
 class AnalyzerAgent:
     def __init__(self):
         self.gemini_model = None
-        self.openrouter_client: Optional["OpenAI"] = None
-        self.openrouter_model: Optional[str] = None
+        self.chat_client, self.chat_model, self.chat_provider = create_chat_client(
+            model_env_var="ANALYZER_MODEL_NAME"
+        )
+        if self.chat_client:
+            logger.info("Analyzer: %s (%s) available", self.chat_provider, self.chat_model)
 
         gemini_key = os.getenv("GEMINI_API_KEY")
         if gemini_key:
             genai.configure(api_key=gemini_key)
             self.gemini_model = genai.GenerativeModel('gemini-2.5-flash')
             logger.info("Analyzer: Gemini (gemini-2.5-flash) available")
-        else:
-            logger.warning("GEMINI_API_KEY not set; analyzer will use OpenRouter only")
-
-        openai_key = os.getenv("OPENAI_API_KEY")
-        if openai_key:
-            from openai import OpenAI
-            if openai_key.startswith("sk-or-"):
-                self.openrouter_client = OpenAI(api_key=openai_key, base_url="https://openrouter.ai/api/v1")
-                self.openrouter_model = os.getenv("ANALYZER_MODEL_NAME") or "openai/gpt-4o-mini"
-                logger.info("Analyzer: OpenRouter fallback (%s) available", self.openrouter_model)
-            else:
-                self.openrouter_client = OpenAI(api_key=openai_key)
-                self.openrouter_model = os.getenv("ANALYZER_MODEL_NAME") or "gpt-4o-mini"
-                logger.info("Analyzer: OpenAI fallback (%s) available", self.openrouter_model)
+        elif not self.chat_client:
+            logger.warning("No GROQ_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY set for analyzer")
         
     async def analyze_case(
         self, 
@@ -105,41 +98,37 @@ Example of BAD format (DO NOT USE):
 - Improve arguments
 """
 
-            # Try Gemini first
+            # Prefer Groq / OpenAI-compatible client when configured
             result = None
-            if self.gemini_model:
+            if self.chat_client and self.chat_model:
+                try:
+                    logger.info("Generating analysis via %s (%s)...", self.chat_provider, self.chat_model)
+                    result = complete_chat(
+                        self.chat_client,
+                        self.chat_model,
+                        [
+                            {"role": "system", "content": "You are an expert legal analyst providing objective case assessments. Always respond in the exact format specified."},
+                            {"role": "user", "content": prompt},
+                        ],
+                    )
+                    logger.info("%s analysis generated successfully", self.chat_provider)
+                except Exception as e:
+                    logger.warning("%s analysis failed (%s); trying fallback", self.chat_provider, str(e))
+                    result = None
+
+            # Fallback to Gemini
+            if not result and self.gemini_model:
                 try:
                     logger.info("Generating analysis via Gemini...")
                     response = self.gemini_model.generate_content(prompt)
                     result = response.text.strip()
                     logger.info("Gemini analysis generated successfully")
                 except Exception as e:
-                    err_msg = str(e)
-                    is_429 = "429" in err_msg or "quota" in err_msg.lower() or "ResourceExhausted" in type(e).__name__
-                    if is_429:
-                        logger.warning("Gemini quota exceeded (429); falling back to OpenRouter")
-                    else:
-                        logger.warning("Gemini error (%s); falling back to OpenRouter", err_msg)
-            
-            # Fallback to OpenRouter
-            if not result and self.openrouter_client and self.openrouter_model:
-                try:
-                    logger.info("Generating analysis via OpenRouter...")
-                    completion = self.openrouter_client.chat.completions.create(
-                        model=self.openrouter_model,
-                        messages=[
-                            {"role": "system", "content": "You are an expert legal analyst providing objective case assessments. Always respond in the exact format specified."},
-                            {"role": "user", "content": prompt},
-                        ],
-                    )
-                    result = (completion.choices[0].message.content or "").strip()
-                    logger.info("OpenRouter analysis generated successfully")
-                except Exception as e:
-                    logger.error("OpenRouter fallback failed: %s", str(e))
+                    logger.error("Gemini fallback failed: %s", str(e))
                     result = None
-            
+
             if not result:
-                raise RuntimeError("No analyzer backend available. Set GEMINI_API_KEY and/or OPENAI_API_KEY (OpenRouter sk-or-...).")
+                raise RuntimeError("No analyzer backend available. Set GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY.")
             
             # Parse response
             logger.info("Analysis complete, parsing results...")

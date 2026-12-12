@@ -1,32 +1,23 @@
 import os
 from typing import Dict, Optional
 import logging
-from openai import OpenAI
+
+from app.agents.llm_client import complete_chat, create_chat_client
 
 logger = logging.getLogger(__name__)
 
 
 class DocumentExtractorAgent:
     def __init__(self):
-        """Document extractor agent powered by OpenAI (or OpenRouter via OpenAI client).
-        
-        Extracts case details from legal documents.
-        Uses:
-        - OPENAI_API_KEY from environment
-        """
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("OPENAI_API_KEY not found in environment variables")
-
-        # Support both direct OpenAI and OpenRouter keys (sk-or-...)
-        if api_key.startswith("sk-or-"):
-            self.client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
-            self.model = os.getenv("EXTRACTOR_MODEL_NAME") or "openai/gpt-4o-mini"
-            logger.info("Document Extractor Agent initialized with OpenRouter (%s)", self.model)
-        else:
-            self.client = OpenAI(api_key=api_key)
-            self.model = os.getenv("EXTRACTOR_MODEL_NAME") or "gpt-4o-mini"
-            logger.info("Document Extractor Agent initialized with OpenAI (%s)", self.model)
+        """Document extractor agent powered by Groq, OpenAI, or OpenRouter."""
+        self.client, self.model, self.provider = create_chat_client(
+            model_env_var="EXTRACTOR_MODEL_NAME"
+        )
+        if not self.client or not self.model:
+            raise ValueError(
+                "No LLM API key found. Set GROQ_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY."
+            )
+        logger.info("Document Extractor Agent initialized with %s (%s)", self.provider, self.model)
 
     async def extract_case_details(self, document_text: str) -> Dict[str, Optional[str]]:
         """Extract case details from document text using AI"""
@@ -54,16 +45,15 @@ CHARGES: [charges/claims or "Not specified"]
 EVIDENCE: [evidence or "Not specified"]
 """
 
-            completion = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
+            response_text = complete_chat(
+                self.client,
+                self.model,
+                [
                     {"role": "system", "content": "You are an expert legal document analyzer. Extract structured case information accurately."},
                     {"role": "user", "content": prompt},
                 ],
-                temperature=0.3,  # Lower temperature for more consistent extraction
+                temperature=0.3,
             )
-            
-            response_text = (completion.choices[0].message.content or "").strip()
             logger.info("Case details extracted successfully")
             
             # Parse the response
