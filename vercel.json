@@ -3,7 +3,6 @@
   "services": {
     "landing": {
       "root": "landing",
-      "buildCommand": "",
       "outputDirectory": "."
     },
     "contracts-frontend": {
