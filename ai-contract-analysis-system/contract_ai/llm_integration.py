@@ -119,6 +119,10 @@ def _call_groq(prompt: str, api_key: str, temperature: float = 0.2, model_name: 
         body["include_reasoning"] = False
     try:
         resp = requests.post(GROQ_ENDPOINT, headers=headers, json=body, timeout=60)
+        if resp.status_code == 400 and ("reasoning_effort" in body or "include_reasoning" in body):
+            body.pop("reasoning_effort", None)
+            body.pop("include_reasoning", None)
+            resp = requests.post(GROQ_ENDPOINT, headers=headers, json=body, timeout=60)
     except Exception as exc:
         raise GeminiError(f"Error calling Groq API: {exc}") from exc
 

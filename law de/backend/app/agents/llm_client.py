@@ -74,5 +74,14 @@ def complete_chat(
         kwargs["max_completion_tokens"] = 4096
         kwargs["reasoning_effort"] = "low"
         kwargs["extra_body"] = {"include_reasoning": False}
-    completion = client.chat.completions.create(**kwargs)
+    try:
+        completion = client.chat.completions.create(**kwargs)
+    except Exception as exc:
+        if "reasoning_effort" in kwargs or "extra_body" in kwargs:
+            logger.warning("Retrying chat completion without reasoning kwargs (%s)", exc)
+            kwargs.pop("reasoning_effort", None)
+            kwargs.pop("extra_body", None)
+            completion = client.chat.completions.create(**kwargs)
+        else:
+            raise
     return (completion.choices[0].message.content or "").strip()

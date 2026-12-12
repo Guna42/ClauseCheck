@@ -14,21 +14,44 @@ class DocumentExtractorAgent:
             model_env_var="EXTRACTOR_MODEL_NAME"
         )
         if not self.client or not self.model:
-            raise ValueError(
-                "No LLM API key found. Set GROQ_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY."
+            logger.warning(
+                "No LLM API key found for DocumentExtractorAgent. Set GROQ_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY; heuristic extraction will be used."
             )
-        logger.info("Document Extractor Agent initialized with %s (%s)", self.provider, self.model)
+        else:
+            logger.info("Document Extractor Agent initialized with %s (%s)", self.provider, self.model)
+
+    def _heuristic_extract(self, document_text: str) -> Dict[str, Optional[str]]:
+        """Fallback extraction when LLM call fails or API key is unavailable."""
+        text = (document_text or "").strip()
+        lower = text.lower()
+        case_type = "Criminal Defense" if any(k in lower for k in ["ipc", "fir", "accused", "prosecution", "bail", "penal"]) else (
+            "Contract Dispute" if any(k in lower for k in ["agreement", "contract", "breach", "clause"]) else "Civil Litigation"
+        )
+        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        facts = " ".join(lines[:8])[:1500]
+        charges = next((ln for ln in lines if any(k in ln.lower() for k in ["section", "charge", "claim", "offence", "under "])), "")[:400]
+        evidence = next((ln for ln in lines if any(k in ln.lower() for k in ["evidence", "exhibit", "witness", "document", "annexure", "memo"])), "")[:400]
+        return {
+            "case_type": case_type,
+            "facts": facts or text[:1000],
+            "charges": charges or "Review extracted facts and specify applicable charges/claims.",
+            "evidence": evidence,
+        }
 
     async def extract_case_details(self, document_text: str) -> Dict[str, Optional[str]]:
-        """Extract case details from document text using AI"""
+        """Extract case details from document text using AI (with heuristic fallback)."""
         
         try:
+            if not self.client or not self.model:
+                logger.warning("LLM client unavailable; using heuristic case extraction")
+                return self._heuristic_extract(document_text)
             logger.info("Extracting case details from document...")
+            trimmed_text = document_text[:12000] if len(document_text) > 12000 else document_text
             
             prompt = f"""You are a legal document analyzer. Extract case details from the following legal document text.
 
 Document Text:
-{document_text}
+{trimmed_text}
 
 Extract the following information and return it in a structured format:
 1. Case Type: The type of case (e.g., Criminal Defense, Civil Litigation, Contract Dispute, etc.)
@@ -106,6 +129,6 @@ EVIDENCE: [evidence or "Not specified"]
             return extracted
             
         except Exception as e:
-            logger.error(f"Error extracting case details: {str(e)}", exc_info=True)
-            raise Exception(f"Failed to extract case details from document: {str(e)}")
+            logger.error(f"Error extracting case details via LLM, falling back to heuristics: {str(e)}", exc_info=True)
+            return self._heuristic_extract(document_text)
 

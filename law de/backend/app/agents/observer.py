@@ -25,10 +25,11 @@ class ObserverAgent:
             model_env_var="MENTOR_MODEL_NAME"
         )
         if not self.client or not self.model:
-            raise ValueError(
-                "No LLM API key found. Set GROQ_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY."
+            logger.warning(
+                "No LLM API key found for ObserverAgent. Set GROQ_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY."
             )
-        logger.info("Observer Agent initialized with %s (%s)", self.provider, self.model)
+        else:
+            logger.info("Observer Agent initialized with %s (%s)", self.provider, self.model)
         self.use_ollama = os.getenv("USE_OLLAMA", "false").lower() == "true" and _get_ollama() is not None
         logger.info("Observer Agent USE_OLLAMA=%s", self.use_ollama)
 
@@ -107,6 +108,8 @@ You are a supportive mentor, not a judge.
                 logger.warning("Ollama generation failed (%s); falling back to OpenAI", str(ollama_err))
         # Fallback to Groq / OpenAI
         try:
+            if not self.client or not self.model:
+                raise RuntimeError("No LLM API key configured for ObserverAgent")
             logger.info("Generating help response for type: %s using %s", help_type, self.provider)
             out = complete_chat(
                 self.client,

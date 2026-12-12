@@ -1,14 +1,19 @@
-from __future__ import annotations
+import os
+import sys
+
+_SERVICE_ROOT = os.path.dirname(os.path.abspath(__file__))
+if _SERVICE_ROOT not in sys.path:
+    sys.path.insert(0, _SERVICE_ROOT)
 
 from io import BytesIO
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-load_dotenv()
+load_dotenv(os.path.join(_SERVICE_ROOT, ".env"))
 
 from contract_ai.analyzer import analyze_contract, analysis_result_to_dict
 from contract_ai.document_processing import load_document
@@ -43,8 +48,8 @@ class ExtractResponse(BaseModel):
 
 class AnalysisResponse(BaseModel):
     document: Dict[str, Any]
-    clauses: list[Dict[str, Any]]
-    risks: list[Dict[str, Any]]
+    clauses: List[Dict[str, Any]]
+    risks: List[Dict[str, Any]]
     heuristic_summary: str
     disclaimer: str
     llm_summary: Optional[str] = None

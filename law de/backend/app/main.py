@@ -6,8 +6,13 @@ import uuid
 import json
 import logging
 import os
+import sys
 import tempfile
 from pathlib import Path
+
+_BACKEND_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, _BACKEND_ROOT)
 
 # Configure logging
 logging.basicConfig(
@@ -37,10 +42,18 @@ app.add_middleware(
         "http://localhost:5175",
         "http://localhost:3000",
     ],
+    allow_origin_regex=r"^https?://.*$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Ensure database tables exist at module import (for serverless environments
+# where ASGI lifespan startup events may be skipped) and on startup.
+try:
+    init_db()
+except Exception as e:
+    logger.warning(f"Initial database setup deferred: {e}")
 
 # Initialize database on startup
 @app.on_event("startup")
@@ -150,7 +163,7 @@ async def upload_document(file: UploadFile = File(...)):
     
     # Validate file type
     allowed_extensions = ['.pdf', '.doc', '.docx', '.txt']
-    file_extension = Path(file.filename).suffix.lower()
+    file_extension = Path(file.filename or "").suffix.lower()
     
     if file_extension not in allowed_extensions:
         raise HTTPException(
@@ -159,7 +172,7 @@ async def upload_document(file: UploadFile = File(...)):
         )
     
     # Create temporary file to save uploaded document
-    temp_file = None
+    temp_file_path = None
     try:
         # Save uploaded file to temporary location
         with tempfile.NamedTemporaryFile(delete=False, suffix=file_extension) as temp_file:
@@ -170,7 +183,14 @@ async def upload_document(file: UploadFile = File(...)):
         logger.info(f"Processing uploaded file: {file.filename} ({file_extension})")
         
         # Extract text from document
-        document_text = extract_text_from_file(temp_file_path, file_extension)
+        try:
+            document_text = extract_text_from_file(temp_file_path, file_extension)
+        except Exception as parse_err:
+            logger.warning(f"Document parsing failed for {file.filename}: {parse_err}")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Could not read {file_extension} file. Ensure it is a valid, unencrypted PDF, DOCX, or TXT document."
+            )
         
         if not document_text or len(document_text.strip()) < 50:
             raise HTTPException(
@@ -201,7 +221,7 @@ async def upload_document(file: UploadFile = File(...)):
         )
     finally:
         # Clean up temporary file
-        if temp_file and os.path.exists(temp_file_path):
+        if temp_file_path and os.path.exists(temp_file_path):
             try:
                 os.unlink(temp_file_path)
             except Exception as e:

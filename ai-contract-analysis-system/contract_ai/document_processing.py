@@ -8,27 +8,39 @@ try:
 except Exception:  # pragma: no cover - optional dependency at runtime
     pdfplumber = None
 
+try:
+    import PyPDF2  # type: ignore
+except Exception:  # pragma: no cover - optional dependency at runtime
+    PyPDF2 = None
+
 from .models import DocumentText
 
 
 def extract_text_from_pdf(file_obj: BinaryIO) -> str:
-    """Extract text from a PDF file-like object using pdfplumber.
-
-    Falls back to returning an empty string if pdfplumber is unavailable
-    or extraction fails.
-    """
-
-    if pdfplumber is None:
-        return ""
+    """Extract text from a PDF file-like object using pdfplumber with PyPDF2 fallback."""
 
     text_chunks: list[str] = []
-    try:
-        with pdfplumber.open(file_obj) as pdf:
-            for page in pdf.pages:
+    if pdfplumber is not None:
+        try:
+            file_obj.seek(0)
+            with pdfplumber.open(file_obj) as pdf:
+                for page in pdf.pages:
+                    page_text = page.extract_text() or ""
+                    if page_text:
+                        text_chunks.append(page_text)
+        except Exception:
+            text_chunks = []
+
+    if not text_chunks and PyPDF2 is not None:
+        try:
+            file_obj.seek(0)
+            reader = PyPDF2.PdfReader(file_obj)
+            for page in reader.pages:
                 page_text = page.extract_text() or ""
-                text_chunks.append(page_text)
-    except Exception:
-        return ""
+                if page_text:
+                    text_chunks.append(page_text)
+        except Exception:
+            return ""
 
     return "\n\n".join(text_chunks)
 
