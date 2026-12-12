@@ -4,9 +4,11 @@ import dotenv from 'dotenv';
 import fetch from 'node-fetch';
 import { spawn } from 'child_process';
 import path from 'path';
+import os from 'os';
 import { fileURLToPath } from 'url';
 import multer from 'multer';
 import fs from 'fs';
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,16 +24,16 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// Configure multer for file uploads
-const upload = multer({ 
-  dest: path.join(__dirname, '../lib/uploads/'),
+// Configure multer for file uploads (use OS temp dir for serverless compatibility)
+const uploadsDir = path.join(os.tmpdir(), 'clausecheck-uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const upload = multer({
+  dest: uploadsDir,
   limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
 });
-
-// Ensure uploads directory exists
-if (!fs.existsSync(path.join(__dirname, '../lib/uploads'))) {
-  fs.mkdirSync(path.join(__dirname, '../lib/uploads'), { recursive: true });
-}
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -205,7 +207,135 @@ function resolvePythonExecutable() {
   return 'python';
 }
 
-function callLLMLegalSummarizer({ text, pdfPath }) {
+function cleanDocumentHtml(rawText) {
+  if (!rawText) return '';
+  let text = String(rawText)
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&mdash;/g, '—')
+    .replace(/&ndash;/g, '–')
+    .replace(/[ \t\r\f\v]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n\n')
+    .trim();
+  return text.length > 6000 ? text.slice(0, 6000) : text;
+}
+
+async function summarizeWithGroqNode({ text, pdfPath }) {
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (!groqKey) return null;
+
+  let rawText = text || '';
+  if (pdfPath) {
+    const buffer = fs.readFileSync(pdfPath);
+    const parsed = await pdfParse(buffer);
+    rawText = parsed.text || '';
+  }
+
+  const cleaned = cleanDocumentHtml(rawText);
+  if (!cleaned) {
+    throw new Error('No readable text found in document.');
+  }
+
+  const prompt = `You are a legal assistant. Analyze the following legal document and generate a structured summary in this format:
+
+LEGAL CASE SUMMARY
+============================================================
+
+**CASE INFORMATION:**
+- Case Name: [Extract if possible]
+- Case Number: [Extract if possible]
+- Court: [Extract if possible]
+- Date Filed: [Extract if possible]
+- Current Status: [Extract if possible]
+
+**PARTIES:**
+- Persons Involved: [Extract if possible]
+- Organizations Involved: [Extract if possible]
+- Plaintiff's Counsel: [Extract if possible]
+- Defendant's Counsel: [Extract if possible]
+
+**CASE TYPE:**
+- Legal Area: [Extract if possible]
+- Specific Claims: [Extract if possible]
+
+**SUMMARY OF FACTS:**
+[Extract if possible]
+
+**EVIDENCE:**
+- Documentary Evidence: [Extract if possible]
+- Witness Testimony: [Extract if possible]
+- Physical Evidence: [Extract if possible]
+- Expert Testimony: [Extract if possible]
+
+**LEGAL ARGUMENTS:**
+- Plaintiff's Arguments: [Extract if possible]
+- Defendant's Arguments: [Extract if possible]
+
+**KEY ISSUES:**
+[Extract if possible]
+
+**PROCEDURAL HISTORY:**
+[Extract if possible]
+
+**VERDICT / DECISION:**
+[Extract if possible]
+
+**IMPORTANT DATES:**
+[Extract if possible]
+
+**NOTABLE POINTS:**
+[Extract if possible]
+
+Document:
+${cleaned}
+`;
+
+  const model = process.env.GROQ_MODEL_NAME?.trim() || 'openai/gpt-oss-120b';
+  const payload = {
+    model,
+    messages: [{ role: 'user', content: prompt }],
+    temperature: 0.2,
+    max_completion_tokens: 3000,
+  };
+  if (model.includes('gpt-oss')) {
+    payload.reasoning_effort = 'low';
+    payload.include_reasoning = false;
+  }
+
+  const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${groqKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!resp.ok) {
+    const errBody = await resp.text();
+    throw new Error(`Groq API error (${resp.status}): ${errBody}`);
+  }
+
+  const data = await resp.json();
+  const content = data?.choices?.[0]?.message?.content?.trim();
+  if (!content) {
+    throw new Error('Groq API returned an empty summary.');
+  }
+  return content;
+}
+
+async function callLLMLegalSummarizer({ text, pdfPath }) {
+  if (process.env.GROQ_API_KEY?.trim() || process.env.VERCEL) {
+    return await summarizeWithGroqNode({ text, pdfPath });
+  }
+
   return new Promise((resolve, reject) => {
     const pythonScript = path.join(__dirname, '../lib/llm_legal_summarizer.py');
     const libDir = path.join(__dirname, '../lib');
@@ -364,8 +494,12 @@ function cleanTitle(title) {
     .trim();
 }
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`🚀 India Case Search API running on http://localhost:${PORT}`);
-  console.log(`API Token configured: ${API_TOKEN ? 'Yes ✓' : 'No ✗'}`);
-});
+// Start server locally (Vercel imports the exported Express app)
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`🚀 India Case Search API running on http://localhost:${PORT}`);
+    console.log(`API Token configured: ${API_TOKEN ? 'Yes ✓' : 'No ✗'}`);
+  });
+}
+
+export default app;

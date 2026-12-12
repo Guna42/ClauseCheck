@@ -6,7 +6,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./law_simulation.db")
+default_db = "sqlite:////tmp/law_simulation.db" if os.getenv("VERCEL") else "sqlite:///./law_simulation.db"
+DATABASE_URL = os.getenv("DATABASE_URL", default_db)
+if os.getenv("VERCEL") and DATABASE_URL.startswith("sqlite:///./"):
+    DATABASE_URL = "sqlite:////tmp/law_simulation.db"
 
 engine = create_engine(
     DATABASE_URL,

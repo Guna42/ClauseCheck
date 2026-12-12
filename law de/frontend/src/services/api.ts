@@ -1,7 +1,14 @@
 import axios from 'axios';
 
-// Point to the dedicated Law Simulation backend port
-const API_BASE_URL = 'http://localhost:8101';
+const isLocalDev =
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
+  window.location.port === '5173';
+
+// Local dev points directly to backend port 8101; Vercel/production uses /courtroom prefix
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ??
+  (isLocalDev ? 'http://localhost:8101' : '/courtroom');
 
 export interface CaseData {
   case_type: string;
@@ -69,6 +76,13 @@ export const api = {
   },
 
   getWebSocketUrl: (sessionId: string): string => {
-    return `ws://localhost:8101/ws/simulation/${sessionId}`;
+    if (isLocalDev) {
+      return `ws://localhost:8101/ws/simulation/${sessionId}`;
+    }
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const base = API_BASE_URL.startsWith('http')
+      ? API_BASE_URL.replace(/^http/, 'ws')
+      : `${wsProtocol}//${window.location.host}${API_BASE_URL}`;
+    return `${base}/ws/simulation/${sessionId}`;
   }
 };

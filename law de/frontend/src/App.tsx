@@ -90,7 +90,7 @@ function EndSplash({ onDone }: { onDone: () => void }) {
       <div className="rounded-full overflow-hidden" style={{ width: 'min(90vw, 90vh)', height: 'min(90vh, 90vw)' }}>
         {/* eslint-disable-next-line react/no-unknown-property */}
         <dotlottie-player
-          src="/justice-hummer-black.lottie"
+          src={`${import.meta.env.BASE_URL}justice-hummer-black.lottie`}
           background="transparent"
           style={{ width: '100%', height: '100%' }}
           autoplay

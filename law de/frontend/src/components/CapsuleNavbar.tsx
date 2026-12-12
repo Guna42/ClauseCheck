@@ -4,12 +4,31 @@ interface CapsuleNavbarProps {
   active?: 'home' | 'contracts' | 'courtroom' | 'library';
 }
 
+const isLocal =
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname) &&
+  ['8080', '5175', '5173', '5174', '3000'].includes(window.location.port);
+
+const LINKS = isLocal
+  ? {
+      home: 'http://localhost:8080',
+      contracts: 'http://localhost:5175',
+      courtroom: 'http://localhost:5173',
+      library: 'http://localhost:3000',
+    }
+  : {
+      home: '/',
+      contracts: '/contracts',
+      courtroom: '/courtroom',
+      library: '/library',
+    };
+
 const CapsuleNavbar: React.FC<CapsuleNavbarProps> = ({ active = 'courtroom' }) => {
   return (
     <div className="capsule-nav-wrap">
       <nav className="capsule-nav" aria-label="Workspace navigation">
         <a
-          href="http://localhost:8080"
+          href={LINKS.home}
           className={`capsule-item ${active === 'home' ? 'active' : ''}`}
           aria-label="Home"
           title="Home"
@@ -22,7 +41,7 @@ const CapsuleNavbar: React.FC<CapsuleNavbarProps> = ({ active = 'courtroom' }) =
         </a>
 
         <a
-          href="http://localhost:5175"
+          href={LINKS.contracts}
           className={`capsule-item ${active === 'contracts' ? 'active' : ''}`}
           aria-label="AI Contract Analysis"
           title="AI Contract Analysis"
@@ -37,7 +56,7 @@ const CapsuleNavbar: React.FC<CapsuleNavbarProps> = ({ active = 'courtroom' }) =
         </a>
 
         <a
-          href="http://localhost:5173"
+          href={LINKS.courtroom}
           className={`capsule-item ${active === 'courtroom' ? 'active' : ''}`}
           aria-label="Courtroom Simulation"
           title="Courtroom Simulation"
@@ -53,7 +72,7 @@ const CapsuleNavbar: React.FC<CapsuleNavbarProps> = ({ active = 'courtroom' }) =
         </a>
 
         <a
-          href="http://localhost:3000"
+          href={LINKS.library}
           className={`capsule-item ${active === 'library' ? 'active' : ''}`}
           aria-label="Case File Library"
           title="Case File Library"

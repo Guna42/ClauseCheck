@@ -30,7 +30,7 @@ const Results: React.FC<ResultsProps> = ({ sessionId, onNewCase }) => {
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center space-y-6 animate-fade-in">
           <div className="relative mx-auto">
-            <img src="/courtroom.gif" alt="Courtroom" className="w-96 h-96 object-cover rounded-full shadow-2xl" />
+            <img src={`${import.meta.env.BASE_URL}courtroom.gif`} alt="Courtroom" className="w-96 h-96 object-cover rounded-full shadow-2xl" />
           </div>
           <div>
             <p className="text-xl font-semibold text-white mb-2">Preparing the judgment...</p>

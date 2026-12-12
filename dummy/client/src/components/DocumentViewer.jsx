@@ -32,7 +32,7 @@ const DocumentViewer = ({ caseItem, onBack }) => {
       setLoading(true);
       setError('');
 
-      const response = await axios.get(`/api/doc/${caseItem.docId}`);
+      const response = await axios.get(`${import.meta.env.BASE_URL}api/doc/${caseItem.docId}`);
       setDocumentData(response.data);
     } catch (err) {
       console.error('Failed to fetch document:', err);
@@ -65,7 +65,7 @@ const DocumentViewer = ({ caseItem, onBack }) => {
         textToSend = documentText.slice(0, maxChunkSize);
       }
 
-      const response = await axios.post('/api/summarize', {
+      const response = await axios.post(`${import.meta.env.BASE_URL}api/summarize`, {
         docId: caseItem.docId,
         documentText: textToSend
       }, {

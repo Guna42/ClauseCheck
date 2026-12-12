@@ -1,0 +1,78 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "landing": {
+      "root": "landing",
+      "buildCommand": "",
+      "outputDirectory": "."
+    },
+    "contracts-frontend": {
+      "root": "ai-contract-analysis-system/frontend",
+      "framework": "vite",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "rewrites": [
+        { "source": "/contracts/(.*)", "destination": "/contracts/index.html" },
+        { "source": "/contracts", "destination": "/contracts/index.html" }
+      ]
+    },
+    "contracts-backend": {
+      "root": "ai-contract-analysis-system",
+      "entrypoint": "backend_main.py",
+      "rewrites": [
+        { "source": "/contracts/api/:path(.*)?", "destination": "/api/:path" }
+      ]
+    },
+    "courtroom-frontend": {
+      "root": "law de/frontend",
+      "framework": "vite",
+      "installCommand": "npm install",
+      "buildCommand": "npx vite build",
+      "outputDirectory": "dist",
+      "rewrites": [
+        { "source": "/courtroom/(.*)", "destination": "/courtroom/index.html" },
+        { "source": "/courtroom", "destination": "/courtroom/index.html" }
+      ]
+    },
+    "courtroom-backend": {
+      "root": "law de/backend",
+      "entrypoint": "app/main.py",
+      "rewrites": [
+        { "source": "/courtroom/api/:path(.*)?", "destination": "/api/:path" },
+        { "source": "/courtroom/ws/:path(.*)?", "destination": "/ws/:path" }
+      ]
+    },
+    "library-frontend": {
+      "root": "dummy/client",
+      "framework": "vite",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist",
+      "rewrites": [
+        { "source": "/library/(.*)", "destination": "/library/index.html" },
+        { "source": "/library", "destination": "/library/index.html" }
+      ]
+    },
+    "library-backend": {
+      "root": "dummy/server",
+      "entrypoint": "index.js",
+      "rewrites": [
+        { "source": "/library/api/:path(.*)?", "destination": "/api/:path" }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/contracts/api/(.*)", "destination": { "service": "contracts-backend" } },
+    { "source": "/contracts/(.*)", "destination": { "service": "contracts-frontend" } },
+    { "source": "/contracts", "destination": { "service": "contracts-frontend" } },
+    { "source": "/courtroom/api/(.*)", "destination": { "service": "courtroom-backend" } },
+    { "source": "/courtroom/ws/(.*)", "destination": { "service": "courtroom-backend" } },
+    { "source": "/courtroom/(.*)", "destination": { "service": "courtroom-frontend" } },
+    { "source": "/courtroom", "destination": { "service": "courtroom-frontend" } },
+    { "source": "/library/api/(.*)", "destination": { "service": "library-backend" } },
+    { "source": "/library/(.*)", "destination": { "service": "library-frontend" } },
+    { "source": "/library", "destination": { "service": "library-frontend" } },
+    { "source": "/(.*)", "destination": { "service": "landing" } }
+  ]
+}

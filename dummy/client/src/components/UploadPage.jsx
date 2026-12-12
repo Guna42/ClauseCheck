@@ -52,7 +52,7 @@ const UploadPage = ({ onBack }) => {
       const formData = new FormData();
       formData.append('pdf', selectedFile);
 
-      const response = await axios.post('/api/summarize-upload', formData, {
+      const response = await axios.post(`${import.meta.env.BASE_URL}api/summarize-upload`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         },

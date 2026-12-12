@@ -275,7 +275,7 @@ const SimulationRoom: React.FC<SimulationRoomProps> = ({ sessionId, onEndSimulat
       {/* Temporary objection overlay */}
       {showObjection && (
         <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
-          <img src="/objection.gif" alt="Objection" className="w-40 h-40 object-contain" />
+          <img src={`${import.meta.env.BASE_URL}objection.gif`} alt="Objection" className="w-40 h-40 object-contain" />
         </div>
       )}
 

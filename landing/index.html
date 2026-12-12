@@ -551,5 +551,21 @@
       </section>
     </div>
   </div>
+  <script>
+    (function () {
+      var isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.port === '8080';
+      if (isLocal) return;
+      var map = {
+        'http://localhost:8080': '/',
+        'http://localhost:5175': '/contracts',
+        'http://localhost:5173': '/courtroom',
+        'http://localhost:3000': '/library'
+      };
+      document.querySelectorAll('a[href]').forEach(function (a) {
+        var href = a.getAttribute('href');
+        if (map[href]) a.setAttribute('href', map[href]);
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -31,7 +31,7 @@ const SearchPage = ({ onSearch, onNavigateToUpload }) => {
     setError('');
 
     try {
-      const response = await axios.get('/api/search', {
+      const response = await axios.get(`${import.meta.env.BASE_URL}api/search`, {
         params: { query: query.trim() }
       });
 

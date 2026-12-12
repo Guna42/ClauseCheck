@@ -1,0 +1,12 @@
+.git
+.venv
+**/node_modules
+**/dist
+**/__pycache__
+*.db
+*.sqlite
+*.sqlite3
+*.pptx
+*.log
+.env
+*.env

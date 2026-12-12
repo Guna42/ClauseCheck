@@ -73,9 +73,9 @@ const App: React.FC = () => {
       if (file) {
         const formData = new FormData()
         formData.append('file', file)
-        res = await fetch('/api/extract/file', { method: 'POST', body: formData })
+        res = await fetch(`${import.meta.env.BASE_URL}api/extract/file`, { method: 'POST', body: formData })
       } else {
-        res = await fetch('/api/extract/text', {
+        res = await fetch(`${import.meta.env.BASE_URL}api/extract/text`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text }),
@@ -107,12 +107,12 @@ const App: React.FC = () => {
       if (file) {
         const formData = new FormData()
         formData.append('file', file)
-        res = await fetch('/api/analyze/file', {
+        res = await fetch(`${import.meta.env.BASE_URL}api/analyze/file`, {
           method: 'POST',
           body: formData,
         })
       } else {
-        res = await fetch('/api/analyze/text', {
+        res = await fetch(`${import.meta.env.BASE_URL}api/analyze/text`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text }),

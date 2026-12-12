@@ -51,7 +51,7 @@ const HelpPanel: React.FC<HelpPanelProps> = ({ sessionId, isOpen, onClose, onUse
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="glass glass-border dark:border-yellow-500/20 light:border-yellow-500/40 rounded-full p-1.5">
-              <img src="/mentor.gif" alt="Mentor" className="w-8 h-8 rounded-full object-cover" />
+              <img src={`${import.meta.env.BASE_URL}mentor.gif`} alt="Mentor" className="w-8 h-8 rounded-full object-cover" />
             </div>
             <h2 className="font-bold dark:text-white light:text-gray-900 text-lg">Mentor Assistant</h2>
           </div>
